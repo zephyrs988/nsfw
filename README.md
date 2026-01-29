@@ -40,6 +40,51 @@ After installation, you can run nsfw:
 - **HTTP API Support:** You can integrate nsfw into your existing applications or workflows using its API.
 - **Private Deployment:** Perfect for businesses that need to handle NSFW content safely without relying on third-party services.
 
+## 🖥️ 使用 GPU 加速
+
+推理会自动优先使用 GPU（有则用，没有则用 CPU）。
+
+### 1. Apple Silicon（Mac M1/M2）
+
+无需改依赖，当前 `onnxruntime` 会使用 **CoreML**，直接运行即可。
+
+### 2. NVIDIA GPU（本机 Linux / Windows）
+
+1. 安装 [CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) 和 [cuDNN](https://developer.nvidia.com/cudnn)（版本需与 onnxruntime-gpu 匹配，如 1.23 对应 CUDA 11.8/12）。
+2. 用 GPU 依赖安装：
+   ```bash
+   pip install -r app/requirements-gpu.txt
+   ```
+3. 启动服务后，程序会优先使用 `CUDAExecutionProvider`。
+
+### 3. Docker + NVIDIA GPU
+
+1. 安装 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)。
+2. 构建时使用 GPU 依赖（在 Dockerfile 或 `install.sh` 里把 `requirements.txt` 换成 `requirements-gpu.txt`），基础镜像需带 CUDA，例如：
+   ```dockerfile
+   FROM nvidia/cuda:12.2.0-runtime-ubuntu22.04
+   # ... 安装 Python 后：
+   # pip install -r app/requirements-gpu.txt
+   ```
+3. 启动时把 GPU 透传给容器：
+   ```bash
+   docker run --gpus all -p 6086:6086 ...
+   ```
+   或 docker-compose 里给服务加上：
+   ```yaml
+   deploy:
+     resources:
+       reservations:
+         devices:
+           - driver: nvidia
+             count: all
+             capabilities: [gpu]
+   ```
+
+### 验证是否在用 GPU
+
+启动后看日志或接口响应时间：GPU 下首次推理通常仍会稍慢（加载/编译），后续请求会明显更快。
+
 ## 🔧 Using the HTTP API
 If you're interested in using the HTTP API, you can find instructions in the API documentation included in the download. It provides a simple way to send images for analysis. 
 

@@ -6,6 +6,6 @@ services:
       - "6086:6086"
     # 环境变量
     environment:
-      - TOKEN=your_token_here
+      - TOKEN=e4ec8fee0ef5486cab129f2fbd3d55f6
       - WORKERS=1
     restart: always

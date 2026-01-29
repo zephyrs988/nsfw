@@ -21,9 +21,19 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 TIMEOUT = 20.0
 MODEL_PATH = "app/onnx/model_q4.onnx"
 
+
+def _get_ort_providers():
+    """优先 GPU：NVIDIA CUDA → Apple CoreML → CPU。需 GPU 时安装 onnxruntime-gpu 并装好 CUDA。"""
+    available = ort.get_available_providers()
+    for p in ("CUDAExecutionProvider", "CoreMLExecutionProvider"):
+        if p in available:
+            return [p, "CPUExecutionProvider"]
+    return ["CPUExecutionProvider"]
+
+
 # 全局加载一次 ONNX 模型，避免重复初始化带来的性能损耗
 try:
-    ORT_SESSION = ort.InferenceSession(MODEL_PATH, providers=["CPUExecutionProvider"])
+    ORT_SESSION = ort.InferenceSession(MODEL_PATH, providers=_get_ort_providers())
     ORT_INPUT_NAME = ORT_SESSION.get_inputs()[0].name
 except Exception as e:
     ORT_SESSION = None
